@@ -521,6 +521,19 @@ export class DevFileRepository implements DataRepository {
     return created;
   }
 
+  async updateAllowedUserDisplayName(
+    userId: string,
+    displayName: string
+  ): Promise<AllowedUser | null> {
+    const store = this.read();
+    const found = store.allowedUsers.find((u) => u.id === userId);
+    if (!found) return null;
+    found.displayName = displayName.trim();
+    found.updatedAt = new Date().toISOString();
+    this.write(store);
+    return { ...found };
+  }
+
   async toggleAllowedUserActive(
     userId: string,
     isActive: boolean,

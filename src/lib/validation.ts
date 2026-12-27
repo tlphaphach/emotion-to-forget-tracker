@@ -95,6 +95,11 @@ export const toggleAllowedUserSchema = z.object({
   isActive: z.boolean(),
 });
 
+export const updateAllowedUserNameSchema = z.object({
+  userId: z.string().trim().min(1),
+  displayName: z.string().trim().max(80, "name_too_long"),
+});
+
 export const praiseIdSchema = z.object({
   praiseId: z.string().trim().min(1),
 });

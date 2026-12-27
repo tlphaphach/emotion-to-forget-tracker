@@ -13,6 +13,7 @@ import {
   allowedUserSchema,
   reviewEventSchema,
   toggleAllowedUserSchema,
+  updateAllowedUserNameSchema,
   upsertPraiseSchema,
 } from "@/lib/validation";
 
@@ -141,5 +142,35 @@ export async function toggleAllowedUserAction(
       return { ok: false, error: "cannot_disable_self" };
     }
     return { ok: false, error: "toggle_failed" };
+  }
+}
+
+export async function updateAllowedUserNameAction(
+  rawInput: unknown
+): Promise<ActionResult<AllowedUser>> {
+  const session = await requireAdminSession();
+  if (!session) {
+    return { ok: false, error: "forbidden" };
+  }
+
+  const parsed = updateAllowedUserNameSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return { ok: false, error: "validation_error" };
+  }
+
+  try {
+    const repo = getRepository();
+    const updated = await repo.updateAllowedUserDisplayName(
+      parsed.data.userId,
+      parsed.data.displayName
+    );
+    if (!updated) {
+      return { ok: false, error: "not_found" };
+    }
+    revalidatePath("/admin");
+    revalidatePath("/");
+    return { ok: true, data: updated };
+  } catch {
+    return { ok: false, error: "update_name_failed" };
   }
 }

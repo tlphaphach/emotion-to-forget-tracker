@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import {
   addAllowedUserAction,
   toggleAllowedUserAction,
+  updateAllowedUserNameAction,
 } from "@/app/actions/admin-actions";
 import styles from "@/components/admin/AdminDashboard.module.css";
 import { useLocale } from "@/lib/i18n/context";
@@ -27,6 +28,9 @@ export function AllowlistManagerView({
   const [displayName, setDisplayName] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [editingUserId, setEditingUserId] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState("");
+  const [savingName, setSavingName] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: "ok" | "err";
     text: string;
@@ -55,9 +59,42 @@ export function AllowlistManagerView({
       type: "err",
       text:
         result.error === "duplicate_email"
-          ? "Email này đã có trong danh sách rồi!"
+          ? dict.admin.users.duplicateEmail
           : dict.common.unknownError,
     });
+  }
+
+  function startEditing(user: AllowedUser) {
+    setEditingUserId(user.id);
+    setEditingName(user.displayName);
+    setFeedback(null);
+  }
+
+  function cancelEditing() {
+    setEditingUserId(null);
+    setEditingName("");
+  }
+
+  async function handleSaveName(event: FormEvent<HTMLFormElement>, user: AllowedUser) {
+    event.preventDefault();
+    if (savingName) return;
+    setSavingName(true);
+    setFeedback(null);
+
+    const result = await updateAllowedUserNameAction({
+      userId: user.id,
+      displayName: editingName.trim(),
+    });
+    setSavingName(false);
+
+    if (result.ok) {
+      onUserUpdated(result.data);
+      setEditingUserId(null);
+      setEditingName("");
+      setFeedback({ type: "ok", text: dict.admin.users.nameUpdatedToast });
+      return;
+    }
+    setFeedback({ type: "err", text: dict.common.unknownError });
   }
 
   async function handleToggle(user: AllowedUser) {
@@ -131,18 +168,18 @@ export function AllowlistManagerView({
             {submitting ? dict.admin.users.adding : dict.admin.users.addButton}
           </button>
         </div>
-
-        {feedback ? (
-          <div
-            className={
-              feedback.type === "ok" ? styles.toastSuccess : styles.toastError
-            }
-            role="status"
-          >
-            {feedback.text}
-          </div>
-        ) : null}
       </form>
+
+      {feedback ? (
+        <div
+          className={
+            feedback.type === "ok" ? styles.toastSuccess : styles.toastError
+          }
+          role="status"
+        >
+          {feedback.text}
+        </div>
+      ) : null}
 
       {users.length === 0 ? (
         <div className={styles.emptyState}>{dict.admin.users.emptyList}</div>
@@ -151,12 +188,61 @@ export function AllowlistManagerView({
           {users.map((u) => {
             const isSelf =
               u.email.toLowerCase() === currentAdminEmail.toLowerCase();
+            const isEditing = editingUserId === u.id;
             return (
               <div key={u.id} className={styles.userRowCard}>
-                <div>
-                  <p style={{ fontWeight: 800, fontSize: "1rem" }}>
-                    {u.displayName || u.email}
-                  </p>
+                <div className={styles.userRowInfo}>
+                  {isEditing ? (
+                    <form
+                      onSubmit={(e) => handleSaveName(e, u)}
+                      className={styles.inlineEditForm}
+                    >
+                      <label
+                        htmlFor={`input-edit-user-name-${u.id}`}
+                        className="sr-only"
+                      >
+                        {dict.admin.users.nameLabel}
+                      </label>
+                      <input
+                        id={`input-edit-user-name-${u.id}`}
+                        type="text"
+                        maxLength={80}
+                        autoFocus
+                        value={editingName}
+                        onChange={(e) => setEditingName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Escape") {
+                            cancelEditing();
+                          }
+                        }}
+                        placeholder={dict.admin.users.editNamePlaceholder}
+                        className={`comic-input ${styles.inlineEditInput}`}
+                      />
+                      <div className={styles.inlineEditActions}>
+                        <button
+                          type="submit"
+                          id={`btn-save-user-name-${u.id}`}
+                          disabled={savingName}
+                          className="comic-btn comic-btn-primary comic-btn-sm"
+                        >
+                          {savingName ? dict.common.saving : dict.common.save}
+                        </button>
+                        <button
+                          type="button"
+                          id={`btn-cancel-user-name-${u.id}`}
+                          disabled={savingName}
+                          onClick={cancelEditing}
+                          className="comic-btn comic-btn-sm"
+                        >
+                          {dict.common.cancel}
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <p style={{ fontWeight: 800, fontSize: "1rem" }}>
+                      {u.displayName || u.email}
+                    </p>
+                  )}
                   <p style={{ fontSize: "0.84rem", fontWeight: 600, color: "var(--pop-muted)" }}>
                     {u.email}
                   </p>
@@ -186,6 +272,16 @@ export function AllowlistManagerView({
                       ? dict.admin.users.active
                       : dict.admin.users.inactive}
                   </span>
+                  {!isEditing ? (
+                    <button
+                      type="button"
+                      id={`btn-edit-user-name-${u.id}`}
+                      onClick={() => startEditing(u)}
+                      className="comic-btn comic-btn-cyan comic-btn-sm"
+                    >
+                      {dict.admin.users.editName}
+                    </button>
+                  ) : null}
                   {isSelf ? (
                     <span
                       style={{

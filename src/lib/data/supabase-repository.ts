@@ -310,6 +310,26 @@ export class SupabaseRepository implements DataRepository {
     return mapAllowedUser(data as DbAllowedUserRow);
   }
 
+  async updateAllowedUserDisplayName(
+    userId: string,
+    displayName: string
+  ): Promise<AllowedUser | null> {
+    const supabase = await this.client();
+    const { data, error } = await supabase
+      .from("allowed_users")
+      .update({ display_name: displayName.trim() })
+      .eq("id", userId)
+      .select(
+        "id, email, role, display_name, is_active, added_by_email, created_at, updated_at"
+      )
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(error.message);
+    }
+    return data ? mapAllowedUser(data as DbAllowedUserRow) : null;
+  }
+
   async toggleAllowedUserActive(
     userId: string,
     isActive: boolean,

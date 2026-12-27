@@ -4,6 +4,7 @@ import {
   createUpsetEventSchema,
   reviewEventSchema,
   sanitizeRedirectPath,
+  updateAllowedUserNameSchema,
   upsertPraiseSchema,
 } from "@/lib/validation";
 
@@ -90,5 +91,28 @@ describe("validation schemas", () => {
     expect(sanitizeRedirectPath("//evil.example")).toBe("/");
     expect(sanitizeRedirectPath("/\\evil")).toBe("/");
     expect(sanitizeRedirectPath(null)).toBe("/");
+  });
+
+  it("validates display name / nickname updates", () => {
+    expect(
+      updateAllowedUserNameSchema.parse({
+        userId: "user-1",
+        displayName: "  Công chúa nhỏ  ",
+      })
+    ).toEqual({ userId: "user-1", displayName: "Công chúa nhỏ" });
+
+    expect(
+      updateAllowedUserNameSchema.parse({
+        userId: "user-1",
+        displayName: "   ",
+      })
+    ).toEqual({ userId: "user-1", displayName: "" });
+
+    expect(
+      updateAllowedUserNameSchema.safeParse({
+        userId: "user-1",
+        displayName: "a".repeat(81),
+      }).success
+    ).toBe(false);
   });
 });

@@ -50,6 +50,10 @@ export interface DataRepository {
   sendOrReplacePraise(record: SendOrReplacePraiseRecord): Promise<Praise>;
   listAllowedUsers(): Promise<AllowedUser[]>;
   addAllowedUser(record: AddAllowedUserRecord): Promise<AllowedUser>;
+  updateAllowedUserDisplayName(
+    userId: string,
+    displayName: string
+  ): Promise<AllowedUser | null>;
   toggleAllowedUserActive(
     userId: string,
     isActive: boolean,

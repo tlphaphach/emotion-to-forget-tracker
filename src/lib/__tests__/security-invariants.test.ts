@@ -27,6 +27,7 @@ import {
   addAllowedUserAction,
   sendOrReplacePraiseAction,
   toggleAllowedUserAction,
+  updateAllowedUserNameAction,
   updateEventReviewAction,
 } from "@/app/actions/admin-actions";
 import {
@@ -237,5 +238,49 @@ describe("security & privacy invariants", () => {
         delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
       else process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = prevKey;
     }
+  });
+
+  it("restricts display name edits to admins and persists updated nickname", async () => {
+    const repo = createTempRepo();
+    mockGetRepository.mockReturnValue(repo);
+
+    mockGetAppSession.mockResolvedValue({
+      status: "allowed",
+      userId: "dev-user-id",
+      email: "wife@example.com",
+      role: "user",
+      displayName: "Vợ Yêu",
+      isDevPreview: true,
+    });
+
+    expect(
+      await updateAllowedUserNameAction({
+        userId: "dev-allowed-wife",
+        displayName: "Hacked Name",
+      })
+    ).toEqual({ ok: false, error: "forbidden" });
+
+    mockGetAppSession.mockResolvedValue({
+      status: "allowed",
+      userId: "dev-admin-id",
+      email: "husband@example.com",
+      role: "admin",
+      displayName: "Chồng Yêu",
+      isDevPreview: true,
+    });
+
+    const result = await updateAllowedUserNameAction({
+      userId: "dev-allowed-wife",
+      displayName: "  Bé Mập  ",
+    });
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.displayName).toBe("Bé Mập");
+    }
+    const users = await repo.listAllowedUsers();
+    expect(users.find((u) => u.id === "dev-allowed-wife")?.displayName).toBe(
+      "Bé Mập"
+    );
   });
 });

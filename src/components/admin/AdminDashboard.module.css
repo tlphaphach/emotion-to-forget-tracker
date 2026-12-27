@@ -895,3 +895,30 @@
   border-radius: 14px;
   box-shadow: 3px 3px 0 var(--pop-ink);
 }
+
+.userRowInfo {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.inlineEditForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.inlineEditInput {
+  flex: 1 1 180px;
+  min-width: 150px;
+  max-width: 300px;
+  padding: 0.42rem 0.65rem;
+  font-size: 0.92rem;
+}
+
+.inlineEditActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}

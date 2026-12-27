@@ -43,6 +43,13 @@ export function AdminDashboardShell({
     [users]
   );
 
+  const currentAdminDisplayName = useMemo(() => {
+    const match = users.find(
+      (u) => u.email.toLowerCase() === adminEmail.toLowerCase()
+    );
+    return match?.displayName?.trim() || adminName;
+  }, [users, adminEmail, adminName]);
+
   const filteredEvents = useMemo(
     () =>
       userFilter === "all"
@@ -72,7 +79,7 @@ export function AdminDashboardShell({
   return (
     <main className="page-shell">
       <ComicHeader
-        displayName={adminName}
+        displayName={currentAdminDisplayName}
         userEmail={adminEmail}
         rightSlot={
           <button
