@@ -1,0 +1,299 @@
+:root {
+  --pop-paper: #fff9eb;
+  --pop-paper-warm: #fff1cf;
+  --pop-white: #ffffff;
+  --pop-ink: #111111;
+  --pop-ink-soft: #2e2e2e;
+  --pop-muted: #555148;
+  --pop-yellow: #ffe600;
+  --pop-red: #ff2e4c;
+  --pop-cyan: #00c2ff;
+  --pop-pink: #ff4da6;
+  --pop-mint: #22e58b;
+  --pop-orange: #ff7a00;
+  --pop-border: 3px solid var(--pop-ink);
+  --pop-border-thick: 4px solid var(--pop-ink);
+  --pop-shadow-sm: 3px 3px 0 var(--pop-ink);
+  --pop-shadow: 5px 5px 0 var(--pop-ink);
+  --pop-shadow-lg: 8px 8px 0 var(--pop-ink);
+  --pop-radius: 16px;
+  --pop-radius-sm: 10px;
+}
+
+/* Classic Ben-Day halftone backdrop on warm comic newsprint */
+.halftone-canvas {
+  min-height: 100vh;
+  background-color: var(--pop-paper);
+  background-image:
+    radial-gradient(rgba(255, 77, 166, 0.16) 2px, transparent 2.4px),
+    radial-gradient(rgba(0, 194, 255, 0.14) 2px, transparent 2.4px);
+  background-size: 26px 26px;
+  background-position: 0 0, 13px 13px;
+}
+
+.halftone-yellow {
+  background-color: var(--pop-yellow);
+  background-image: radial-gradient(rgba(255, 46, 76, 0.22) 1.8px, transparent 2.1px);
+  background-size: 12px 12px;
+}
+
+.halftone-cyan {
+  background-color: var(--pop-cyan);
+  background-image: radial-gradient(rgba(17, 17, 17, 0.11) 1.5px, transparent 1.9px);
+  background-size: 11px 11px;
+}
+
+.halftone-pink {
+  background-color: var(--pop-pink);
+  background-image: radial-gradient(rgba(255, 230, 0, 0.35) 1.8px, transparent 2.1px);
+  background-size: 12px 12px;
+}
+
+.halftone-mint {
+  background-color: var(--pop-mint);
+  background-image: radial-gradient(rgba(17, 17, 17, 0.09) 1.5px, transparent 1.9px);
+  background-size: 12px 12px;
+}
+
+/* Panel & Card primitives */
+.comic-panel {
+  background: var(--pop-white);
+  border: var(--pop-border);
+  border-radius: var(--pop-radius);
+  box-shadow: var(--pop-shadow);
+}
+
+.comic-panel-lg {
+  background: var(--pop-white);
+  border: var(--pop-border-thick);
+  border-radius: 20px;
+  box-shadow: var(--pop-shadow-lg);
+}
+
+.comic-font-display {
+  font-family: var(--font-display), var(--font-body), sans-serif;
+  letter-spacing: 0.02em;
+}
+
+.comic-font-speech {
+  font-family: var(--font-speech), var(--font-body), sans-serif;
+}
+
+/* Tactile press-down Pop-Art button */
+.comic-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-family: var(--font-body), sans-serif;
+  font-weight: 800;
+  font-size: 0.95rem;
+  line-height: 1.2;
+  padding: 0.7rem 1.25rem;
+  border: var(--pop-border);
+  border-radius: 12px;
+  background: var(--pop-white);
+  color: var(--pop-ink);
+  box-shadow: 4px 4px 0 var(--pop-ink);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+  text-decoration: none;
+}
+
+.comic-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 var(--pop-ink);
+}
+
+.comic-btn:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--pop-ink);
+}
+
+.comic-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.comic-btn-primary {
+  background: var(--pop-yellow);
+  color: var(--pop-ink);
+}
+
+.comic-btn-danger {
+  background: var(--pop-red);
+  color: var(--pop-white);
+}
+
+.comic-btn-cyan {
+  background: var(--pop-cyan);
+  color: var(--pop-ink);
+}
+
+.comic-btn-pink {
+  background: var(--pop-pink);
+  color: var(--pop-ink);
+}
+
+.comic-btn-mint {
+  background: var(--pop-mint);
+  color: var(--pop-ink);
+}
+
+.comic-btn-ink {
+  background: var(--pop-ink);
+  color: var(--pop-yellow);
+}
+
+.comic-btn-sm {
+  padding: 0.45rem 0.85rem;
+  font-size: 0.84rem;
+  border-width: 2.5px;
+  box-shadow: 3px 3px 0 var(--pop-ink);
+}
+
+.comic-btn-sm:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--pop-ink);
+}
+
+.comic-btn-sm:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--pop-ink);
+}
+
+/* Comic pill tags */
+.comic-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: 2.5px solid var(--pop-ink);
+  border-radius: 999px;
+  box-shadow: 2px 2px 0 var(--pop-ink);
+  background: var(--pop-yellow);
+  color: var(--pop-ink);
+  white-space: nowrap;
+}
+
+/* Form inputs */
+.comic-input,
+.comic-textarea,
+.comic-select {
+  width: 100%;
+  font-family: var(--font-body), sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--pop-ink);
+  background: var(--pop-white);
+  border: var(--pop-border);
+  border-radius: 12px;
+  padding: 0.72rem 0.9rem;
+  box-shadow: 3px 3px 0 var(--pop-ink);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.comic-input::placeholder,
+.comic-textarea::placeholder {
+  color: #777166;
+  font-weight: 500;
+}
+
+.comic-input:focus,
+.comic-textarea:focus,
+.comic-select:focus {
+  outline: none;
+  box-shadow: 4px 4px 0 var(--pop-cyan), 0 0 0 2px var(--pop-ink);
+}
+
+.comic-textarea {
+  resize: vertical;
+  min-height: 92px;
+  line-height: 1.5;
+}
+
+/* Speech bubble box */
+.comic-speech {
+  position: relative;
+  background: var(--pop-white);
+  border: 2.5px solid var(--pop-ink);
+  border-radius: 14px;
+  padding: 0.55rem 0.8rem;
+  box-shadow: 3px 3px 0 var(--pop-ink);
+}
+
+/* Accessible focus ring */
+:where(button, a, input, textarea, select, [tabindex]):focus-visible {
+  outline: 3px solid var(--pop-cyan);
+  outline-offset: 2px;
+}
+
+/* Page wrapper */
+.page-shell {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 1rem 1rem 3.5rem;
+}
+
+.page-shell-narrow {
+  max-width: 780px;
+}
+
+@media (min-width: 768px) {
+  .page-shell {
+    padding: 1.5rem 1.5rem 4rem;
+  }
+}
+
+/* Modal overlay */
+.comic-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(17, 17, 17, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  overflow-y: auto;
+  animation: fadeBackdrop 0.16s ease-out;
+}
+
+@keyframes fadeBackdrop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes popInCard {
+  0% {
+    opacity: 0;
+    transform: scale(0.88) rotate(-1.5deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.03) rotate(0.5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

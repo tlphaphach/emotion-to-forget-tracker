@@ -1,0 +1,138 @@
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem;
+  padding: 0.9rem 1.15rem;
+  margin-bottom: 1.25rem;
+  background: var(--pop-white);
+  border: var(--pop-border);
+  border-radius: 18px;
+  box-shadow: var(--pop-shadow);
+}
+
+.brandBlock {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.logoBurst {
+  flex-shrink: 0;
+  transform: rotate(-6deg);
+  transition: transform 0.2s ease;
+}
+
+.brandBlock:hover .logoBurst {
+  transform: rotate(4deg) scale(1.06);
+}
+
+.brandTitle {
+  font-size: clamp(1.05rem, 2.5vw, 1.38rem);
+  line-height: 1.1;
+  color: var(--pop-ink);
+  text-shadow: 2px 2px 0 var(--pop-yellow);
+}
+
+.brandSubtitle {
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--pop-red);
+  line-height: 1.15;
+}
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.userPill {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+  background: var(--pop-paper-warm);
+  border: 2.5px solid var(--pop-ink);
+  border-radius: 999px;
+}
+
+.langToggle {
+  display: inline-flex;
+  border: 2.5px solid var(--pop-ink);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 2px 2px 0 var(--pop-ink);
+  background: var(--pop-white);
+}
+
+.langBtn {
+  border: 0;
+  background: transparent;
+  color: var(--pop-ink);
+  font-weight: 800;
+  font-size: 0.78rem;
+  padding: 0.42rem 0.65rem;
+  cursor: pointer;
+  letter-spacing: 0.04em;
+}
+
+.langBtn + .langBtn {
+  border-left: 2.5px solid var(--pop-ink);
+}
+
+.langActive {
+  background: var(--pop-cyan);
+  color: var(--pop-ink);
+}
+
+.devBar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 80;
+  background: var(--pop-ink);
+  color: var(--pop-yellow);
+  border-top: 3px solid var(--pop-yellow);
+  padding: 0.45rem 0.85rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 0.9rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.devBarTag {
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.devBarBtns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.devRoleBtn {
+  border: 2px solid var(--pop-yellow);
+  background: transparent;
+  color: var(--pop-white);
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 0.25rem 0.6rem;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.devRoleBtn:hover:not(:disabled) {
+  background: var(--pop-yellow);
+  color: var(--pop-ink);
+}

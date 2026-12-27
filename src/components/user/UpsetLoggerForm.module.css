@@ -1,0 +1,287 @@
+.sandboxBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1.1rem;
+  margin-bottom: 1.25rem;
+  border: 3px solid var(--pop-ink);
+  border-radius: 14px;
+  box-shadow: 4px 4px 0 var(--pop-ink);
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.formCard {
+  padding: 1.4rem 1.2rem 1.65rem;
+  position: relative;
+}
+
+@media (min-width: 640px) {
+  .formCard {
+    padding: 1.85rem 2rem 2.1rem;
+  }
+}
+
+.intro {
+  margin-bottom: 1.35rem;
+}
+
+.title {
+  font-size: clamp(1.35rem, 4.2vw, 1.95rem);
+  line-height: 1.12;
+  color: var(--pop-ink);
+  text-shadow: 3px 3px 0 var(--pop-yellow);
+  margin-bottom: 0.3rem;
+}
+
+.subtitle {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--pop-muted);
+}
+
+.formGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 1.3rem;
+}
+
+.fieldGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.labelRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.label {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--pop-ink);
+}
+
+.tagOptional {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 0.14rem 0.5rem;
+  background: var(--pop-paper-warm);
+  border: 2px solid var(--pop-ink);
+  border-radius: 999px;
+}
+
+.tagRequired {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 0.14rem 0.5rem;
+  background: var(--pop-yellow);
+  border: 2px solid var(--pop-ink);
+  border-radius: 999px;
+}
+
+.hint {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--pop-muted);
+}
+
+.dateTimeRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  align-items: end;
+}
+
+@media (max-width: 480px) {
+  .dateTimeRow {
+    grid-template-columns: 1fr;
+  }
+}
+
+.nowChip {
+  background: var(--pop-cyan);
+  border: 2.5px solid var(--pop-ink);
+  border-radius: 999px;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--pop-ink);
+  cursor: pointer;
+  box-shadow: 2px 2px 0 var(--pop-ink);
+}
+
+.nowChip:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--pop-ink);
+}
+
+.stickerGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin-top: 0.2rem;
+}
+
+@media (min-width: 640px) {
+  .stickerGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+
+.stickerCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.45rem;
+  padding: 0.9rem 0.65rem 0.8rem;
+  border: 3px solid var(--pop-ink);
+  border-radius: 16px;
+  box-shadow: 4px 4px 0 var(--pop-ink);
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+  color: var(--pop-ink);
+}
+
+.stickerCard:hover {
+  transform: translate(-1px, -3px) rotate(0deg) !important;
+  box-shadow: 6px 6px 0 var(--pop-ink);
+}
+
+.stickerSelected {
+  outline: 4px solid var(--pop-ink);
+  outline-offset: 2px;
+  box-shadow: 6px 6px 0 var(--pop-red);
+  transform: scale(1.03) rotate(0deg) !important;
+  z-index: 2;
+}
+
+.checkBurst {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--pop-mint);
+  border: 3px solid var(--pop-ink);
+  box-shadow: 2px 2px 0 var(--pop-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 0.95rem;
+}
+
+.stickerName {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--pop-ink);
+  line-height: 1.15;
+}
+
+.stickerCheer {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.94);
+  border: 2px solid var(--pop-ink);
+  border-radius: 10px;
+  padding: 0.35rem 0.45rem;
+  font-size: 0.9rem;
+  line-height: 1.25;
+  color: var(--pop-ink);
+}
+
+.fieldError {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #b8001f;
+}
+
+.submitError {
+  background: #ffd6dc;
+  border: 3px solid var(--pop-red);
+  border-radius: 12px;
+  padding: 0.7rem 0.95rem;
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--pop-ink);
+}
+
+.submitBtn {
+  width: 100%;
+  font-size: 1.12rem;
+  padding: 1rem 1.4rem;
+  border-width: 4px;
+  box-shadow: 6px 6px 0 var(--pop-ink);
+}
+
+/* Celebratory POOF! state */
+.poofCard {
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  animation: popInCard 0.32s ease-out;
+}
+
+.poofBurstWrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1rem;
+  animation: poofFloat 2.4s ease-in-out infinite;
+}
+
+@keyframes poofFloat {
+  0%,
+  100% {
+    transform: rotate(-3deg) scale(1);
+  }
+  50% {
+    transform: rotate(3deg) scale(1.06);
+  }
+}
+
+.poofBurstText {
+  position: absolute;
+  font-size: 2.35rem;
+  color: var(--pop-ink);
+  text-shadow: 3px 3px 0 var(--pop-yellow);
+  transform: rotate(-6deg);
+}
+
+.poofTitle {
+  font-size: clamp(1.5rem, 4.5vw, 2.2rem);
+  color: var(--pop-ink);
+  text-shadow: 3px 3px 0 var(--pop-cyan);
+  margin-bottom: 0.65rem;
+}
+
+.poofMessage {
+  font-size: 1.25rem;
+  line-height: 1.5;
+  color: var(--pop-ink-soft);
+  max-width: 480px;
+  margin: 0 auto 0.6rem;
+}
+
+.poofSubnote {
+  display: inline-block;
+  padding: 0.38rem 0.9rem;
+  background: var(--pop-yellow);
+  border: 2.5px solid var(--pop-ink);
+  border-radius: 999px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  margin-bottom: 1.5rem;
+}
