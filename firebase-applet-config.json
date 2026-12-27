@@ -1,0 +1,11 @@
+{
+  "apiKey": "AIzaSyAD5bjnokoOaMtvPyptEyt_T6yOLEDJutU",
+  "appId": "1:418731981803:web:a698d1a09e0f393c7237ae",
+  "authDomain": "waking-woods-h3zd3.firebaseapp.com",
+  "messagingSenderId": "418731981803",
+  "projectId": "waking-woods-h3zd3",
+  "projectNumber": "418731981803",
+  "storageBucket": "waking-woods-h3zd3.firebasestorage.app",
+  "version": "2",
+  "firestoreDatabaseId": "emotion-forget-db"
+}

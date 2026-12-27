@@ -1,0 +1,109 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// Collection entries (ID: auto-generated document ID) ->
+//   ownerId: string (required, immutable, 1..128 chars, matches request.auth.uid)
+//   content: string (required, immutable, 1..4000 chars, non-whitespace)
+//   intensity: int (required, immutable, 1..5)
+//   trigger: string (required, immutable, enum: work | chores | husband | family | errands | tired | other)
+//   reflection: string (required, mutable by owner only, empty '' on create, 0..2000 chars)
+//   createdAt: timestamp (required, immutable, equals request.time on create)
+//   updatedAt: timestamp (required, mutable by owner only, equals request.time on create/update)
+//
+// Access Matrix:
+// Collection entries ->
+//   get, list: authenticated owner only (resource.data.ownerId == request.auth.uid)
+//   create: authenticated owner only (ownerId == request.auth.uid, reflection == '', server timestamps)
+//   update: authenticated owner only -> mutable fields: reflection, updatedAt (server timestamp)
+//   delete: authenticated owner only (resource.data.ownerId == request.auth.uid)
+// All other paths: denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidAngerEntry(data) {
+      let allowedFields = [
+        'ownerId',
+        'content',
+        'intensity',
+        'trigger',
+        'reflection',
+        'createdAt',
+        'updatedAt'
+      ];
+      let validTriggers = [
+        'work',
+        'chores',
+        'husband',
+        'family',
+        'errands',
+        'tired',
+        'other'
+      ];
+      return hasRequiredFields(data, allowedFields)
+        && hasOnlyAllowedFields(data, allowedFields)
+        && data.ownerId is string
+        && data.ownerId.size() > 0
+        && data.ownerId.size() <= 128
+        && data.content is string
+        && data.content.size() > 0
+        && data.content.size() <= 4000
+        && data.content.trim().size() > 0
+        && data.intensity is int
+        && data.intensity >= 1
+        && data.intensity <= 5
+        && data.trigger is string
+        && data.trigger in validTriggers
+        && data.reflection is string
+        && data.reflection.size() <= 2000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /entries/{entryId} {
+      allow get, list: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isAuthenticated()
+        && isValidAngerEntry(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.reflection == ''
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && isValidAngerEntry(request.resource.data)
+        && areImmutableFieldsUnchanged([
+          'ownerId',
+          'content',
+          'intensity',
+          'trigger',
+          'createdAt'
+        ])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'reflection',
+          'updatedAt'
+        ])
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid;
+    }
+  }
+}
