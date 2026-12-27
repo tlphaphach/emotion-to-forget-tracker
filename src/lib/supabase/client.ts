@@ -1,12 +1,16 @@
 import { createBrowserClient } from "@supabase/ssr";
-import { getSupabasePublicEnv } from "@/lib/supabase/env";
 
 export function createSupabaseBrowserClient() {
-  const env = getSupabasePublicEnv();
-  if (!env) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const key = (
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  )?.trim();
+
+  if (!url || !key) {
     throw new Error(
       "Supabase public environment variables are missing. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY."
     );
   }
-  return createBrowserClient(env.url, env.key);
+  return createBrowserClient(url, key);
 }

@@ -38,11 +38,18 @@ export function LoginCard({ devPreview, initialError }: LoginCardProps) {
         },
       });
       if (oauthError) {
-        setError(dict.auth.loginError);
+        setError(
+          oauthError.message
+            ? `${dict.auth.loginError} (${oauthError.message})`
+            : dict.auth.loginError
+        );
         setLoading(false);
       }
-    } catch {
-      setError(dict.auth.loginError);
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : "";
+      setError(
+        detail ? `${dict.auth.loginError} (${detail})` : dict.auth.loginError
+      );
       setLoading(false);
     }
   }

@@ -3,7 +3,10 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DevFileRepository } from "@/lib/data/dev-store";
-import { isDevPreviewEnabled } from "@/lib/supabase/env";
+import {
+  getSupabasePublicEnv,
+  isDevPreviewEnabled,
+} from "@/lib/supabase/env";
 
 vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
@@ -204,5 +207,35 @@ describe("security & privacy invariants", () => {
         "husband@example.com"
       )
     ).rejects.toThrow("cannot_disable_self");
+  });
+
+  it("reads public Supabase env vars from literal process.env and explicit override", () => {
+    expect(
+      getSupabasePublicEnv({
+        NODE_ENV: "test",
+        NEXT_PUBLIC_SUPABASE_URL: " https://override.supabase.co ",
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: " sb_publishable_override ",
+      })
+    ).toEqual({
+      url: "https://override.supabase.co",
+      key: "sb_publishable_override",
+    });
+
+    const prevUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const prevKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    try {
+      process.env.NEXT_PUBLIC_SUPABASE_URL = "https://default.supabase.co";
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_default";
+      expect(getSupabasePublicEnv()).toEqual({
+        url: "https://default.supabase.co",
+        key: "sb_publishable_default",
+      });
+    } finally {
+      if (prevUrl === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+      else process.env.NEXT_PUBLIC_SUPABASE_URL = prevUrl;
+      if (prevKey === undefined)
+        delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+      else process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = prevKey;
+    }
   });
 });

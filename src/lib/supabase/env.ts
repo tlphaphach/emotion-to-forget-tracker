@@ -4,11 +4,18 @@ export interface SupabasePublicEnv {
 }
 
 export function getSupabasePublicEnv(
-  env: NodeJS.ProcessEnv = process.env
+  env?: NodeJS.ProcessEnv
 ): SupabasePublicEnv | null {
-  const url = env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  // Literal process.env.NEXT_PUBLIC_* accesses are required so Next.js / Turbopack
+  // statically inlines them into browser bundles.
+  const url = (
+    env ? env.NEXT_PUBLIC_SUPABASE_URL : process.env.NEXT_PUBLIC_SUPABASE_URL
+  )?.trim();
   const key = (
-    env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+    env
+      ? (env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
+      : (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
   )?.trim();
 
   if (!url || !key) {
