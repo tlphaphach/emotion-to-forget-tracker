@@ -1,5 +1,5 @@
 import type {
-  ActivePraise,
+  ActivePraiseQueue,
   AllowedUser,
   EmotionType,
   Praise,
@@ -23,7 +23,7 @@ export interface UpdateEventReviewRecord {
   adminNote: string | null;
 }
 
-export interface SendOrReplacePraiseRecord {
+export interface CreatePraiseRecord {
   targetEmail: string;
   createdByEmail: string;
   message: string;
@@ -39,7 +39,7 @@ export interface AddAllowedUserRecord {
 export interface DataRepository {
   // Normal user (strict blind-drop: zero event reads)
   createUpsetEvent(record: CreateUpsetEventRecord): Promise<void>;
-  getActivePraiseForUser(userEmail: string): Promise<ActivePraise | null>;
+  getActivePraiseQueueForUser(userEmail: string): Promise<ActivePraiseQueue>;
   markPraiseOpened(userEmail: string, praiseId: string): Promise<boolean>;
   consumePraise(userEmail: string, praiseId: string): Promise<boolean>;
 
@@ -47,7 +47,7 @@ export interface DataRepository {
   listEvents(): Promise<UpsetEvent[]>;
   updateEventReview(record: UpdateEventReviewRecord): Promise<UpsetEvent | null>;
   listPraises(): Promise<Praise[]>;
-  sendOrReplacePraise(record: SendOrReplacePraiseRecord): Promise<Praise>;
+  createPraise(record: CreatePraiseRecord): Promise<Praise>;
   listAllowedUsers(): Promise<AllowedUser[]>;
   addAllowedUser(record: AddAllowedUserRecord): Promise<AllowedUser>;
   updateAllowedUserDisplayName(

@@ -13,7 +13,7 @@ export default async function HomePage() {
 
   // STRICT BLIND-DROP: Normal user page NEVER reads upset_events!
   const repo = getRepository();
-  const activePraise = await repo.getActivePraiseForUser(session.email);
+  const praiseQueue = await repo.getActivePraiseQueueForUser(session.email);
 
   return (
     <main className="page-shell page-shell-narrow">
@@ -21,7 +21,7 @@ export default async function HomePage() {
         displayName={session.displayName}
         userEmail={session.email}
       />
-      <UpsetLoggerForm initialPraise={activePraise} />
+      <UpsetLoggerForm initialPraiseQueue={praiseQueue} />
     </main>
   );
 }

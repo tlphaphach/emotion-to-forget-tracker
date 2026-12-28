@@ -62,6 +62,11 @@ export interface ActivePraise {
   createdAt: string;
 }
 
+export interface ActivePraiseQueue {
+  nextPraise: ActivePraise | null;
+  waitingCount: number;
+}
+
 export type AppSession =
   | { status: "unauthenticated" }
   | { status: "unauthorized"; userId: string; email: string }
@@ -86,4 +91,26 @@ export function getPraiseLifecycleStatus(praise: Praise): PraiseLifecycleStatus 
     return "opened";
   }
   return "waiting";
+}
+
+export function compareActivePraiseDeliveryOrder(
+  a: Pick<ActivePraise, "id" | "firstOpenedAt" | "createdAt">,
+  b: Pick<ActivePraise, "id" | "firstOpenedAt" | "createdAt">
+): number {
+  const aOpened = a.firstOpenedAt !== null;
+  const bOpened = b.firstOpenedAt !== null;
+  if (aOpened !== bOpened) {
+    return aOpened ? -1 : 1;
+  }
+  if (aOpened && bOpened && a.firstOpenedAt && b.firstOpenedAt) {
+    const openedDiff = Date.parse(a.firstOpenedAt) - Date.parse(b.firstOpenedAt);
+    if (openedDiff !== 0) {
+      return openedDiff;
+    }
+  }
+  const createdDiff = Date.parse(a.createdAt) - Date.parse(b.createdAt);
+  if (createdDiff !== 0) {
+    return createdDiff;
+  }
+  return a.id.localeCompare(b.id);
 }

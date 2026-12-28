@@ -10,13 +10,13 @@ A private, bilingual (**Vietnamese primary + English**) **Classic Comic Pop-Art*
   - Optional **"What happened"** field for fast 2-tap logging, followed by a celebratory **"POOF!"** comic burst.
   - **Strict privacy**: Normal users can **never** see past events, counts, or history (enforced across UI, Server Actions, and Postgres RLS `INSERT`-only policy).
 - **One-Time Secret Praise Postcards**:
-  - Admin sends surprise compliments with 4 Pop-Art postcard badges (`Hearts`, `Superstar`, `Bouquet`, `Crown`).
-  - Auto-checks for waiting praises on load/focus and displays a bouncy secret gift banner.
-  - Opening records `first_opened_at` without consuming yet (safe across accidental reloads), displays a clear screenshot warning strip, and permanently burns the praise only after explicit 2-step Close confirmation.
+  - Admin can send multiple immutable surprise compliments with 4 Pop-Art postcard badges (`Hearts`, `Superstar`, `Bouquet`, `Crown`). Once sent, praises cannot be edited or deleted.
+  - Auto-checks for waiting praises on load/focus and displays a bouncy secret gift banner with a waiting count badge when multiple praises are queued (delivered already-opened first for refresh safety, then oldest-first FIFO).
+  - Opening records `first_opened_at` without consuming yet (safe across accidental reloads), displays a clear screenshot warning strip, and permanently burns each praise only after explicit 2-step Close confirmation.
 - **Admin Dashboard (`/admin`)**:
   - **Month Calendar (Main View)**: Monday-first (`T2–CN` / `Mon–Sun`) comic calendar with per-day count badges, emotion dots, clickable day list, and **Event Detail & Review Modal** (`Unreviewed` / `Forgotten` / `Still Remembers` + admin note).
   - **Statistics View**: Filterable by **Week / Month / Year / Decade** + emotion filter, featuring KPI cards, **Pop-Art SVG stacked Event Trends Chart**, **Emotion Breakdown**, **Forget-Rate Tracker**, **Top Culprits**, and clickable filtered event list.
-  - **One-Time Praises**: Send or replace active unclosed praise with live postcard preview and full lifecycle history (`Waiting` / `Opened` / `Closed`).
+  - **One-Time Praises**: Send multiple immutable praises with live postcard preview, inspect the recipient's read-only waiting queue summary, and browse full lifecycle history (`Waiting` / `Opened` / `Closed`).
   - **Allowlist Users**: Manage Google emails allowed to sign in (with admin self-protection).
   - **Preview User Form**: Non-persisting sandbox toggle to experience the user form & `"POOF!"` animation without polluting real data.
 
@@ -36,6 +36,7 @@ Open `http://localhost:3000` and use the bottom **Preview Mode (Dev Only)** bar 
 ### 1. Create Supabase Project & Run Migration
 1. Create a free project at [supabase.com](https://supabase.com).
 2. Open **SQL Editor** and run the full script from [`supabase/migrations/0001_initial.sql`](supabase/migrations/0001_initial.sql).
+   - **Upgrading an existing database?** Also run [`supabase/migrations/0002_multiple_active_praises.sql`](supabase/migrations/0002_multiple_active_praises.sql) to enable multiple queued praises per recipient and immutable admin RLS policies.
 3. Uncomment and run the seed statement at the bottom with your **Admin Google email**:
    ```sql
    insert into public.allowed_users (email, role, display_name, is_active, added_by_email)

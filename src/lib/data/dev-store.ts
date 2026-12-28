@@ -3,16 +3,17 @@ import fs from "node:fs";
 import path from "node:path";
 import type {
   AddAllowedUserRecord,
+  CreatePraiseRecord,
   CreateUpsetEventRecord,
   DataRepository,
-  SendOrReplacePraiseRecord,
   UpdateEventReviewRecord,
 } from "@/lib/data/repository";
-import type {
-  ActivePraise,
-  AllowedUser,
-  Praise,
-  UpsetEvent,
+import {
+  compareActivePraiseDeliveryOrder,
+  type ActivePraiseQueue,
+  type AllowedUser,
+  type Praise,
+  type UpsetEvent,
 } from "@/lib/types";
 
 interface DevStoreData {
@@ -307,7 +308,18 @@ export function createSeedDevStore(): DevStoreData {
       badgeStyle: "hearts",
       firstOpenedAt: null,
       consumedAt: null,
-      createdAt: recentDaysAgo(0, 9, 0),
+      createdAt: new Date(now.getTime() - 2 * 60 * 60 * 1000).toISOString(),
+    },
+    {
+      id: "pr-active-02",
+      targetEmail: "wife@example.com",
+      createdByEmail: "husband@example.com",
+      message:
+        "Thêm một tấm thiệp bất ngờ nữa nè: cảm ơn vợ luôn kiên nhẫn, ấm áp và cười thật xinh mỗi ngày nhé!",
+      badgeStyle: "bouquet",
+      firstOpenedAt: null,
+      consumedAt: null,
+      createdAt: new Date(now.getTime() - 60 * 60 * 1000).toISOString(),
     },
     {
       id: "pr-hist-01",
@@ -384,19 +396,29 @@ export class DevFileRepository implements DataRepository {
     this.write(store);
   }
 
-  async getActivePraiseForUser(userEmail: string): Promise<ActivePraise | null> {
+  async getActivePraiseQueueForUser(
+    userEmail: string
+  ): Promise<ActivePraiseQueue> {
     const store = this.read();
     const target = userEmail.trim().toLowerCase();
-    const active = store.praises.find(
-      (p) => p.targetEmail.toLowerCase() === target && p.consumedAt === null
-    );
-    if (!active) return null;
+    const active = store.praises
+      .filter(
+        (p) => p.targetEmail.toLowerCase() === target && p.consumedAt === null
+      )
+      .sort(compareActivePraiseDeliveryOrder);
+    if (active.length === 0) {
+      return { nextPraise: null, waitingCount: 0 };
+    }
+    const head = active[0];
     return {
-      id: active.id,
-      message: active.message,
-      badgeStyle: active.badgeStyle,
-      firstOpenedAt: active.firstOpenedAt,
-      createdAt: active.createdAt,
+      nextPraise: {
+        id: head.id,
+        message: head.message,
+        badgeStyle: head.badgeStyle,
+        firstOpenedAt: head.firstOpenedAt,
+        createdAt: head.createdAt,
+      },
+      waitingCount: active.length,
     };
   }
 
@@ -462,21 +484,9 @@ export class DevFileRepository implements DataRepository {
     );
   }
 
-  async sendOrReplacePraise(record: SendOrReplacePraiseRecord): Promise<Praise> {
+  async createPraise(record: CreatePraiseRecord): Promise<Praise> {
     const store = this.read();
     const target = record.targetEmail.trim().toLowerCase();
-    const existing = store.praises.find(
-      (p) => p.targetEmail.toLowerCase() === target && p.consumedAt === null
-    );
-    if (existing) {
-      existing.message = record.message;
-      existing.badgeStyle = record.badgeStyle;
-      existing.createdByEmail = record.createdByEmail.trim().toLowerCase();
-      existing.firstOpenedAt = null;
-      existing.createdAt = new Date().toISOString();
-      this.write(store);
-      return { ...existing };
-    }
     const created: Praise = {
       id: crypto.randomUUID(),
       targetEmail: target,
@@ -489,7 +499,7 @@ export class DevFileRepository implements DataRepository {
     };
     store.praises.unshift(created);
     this.write(store);
-    return created;
+    return { ...created };
   }
 
   async listAllowedUsers(): Promise<AllowedUser[]> {

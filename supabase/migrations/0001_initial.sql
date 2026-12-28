@@ -77,9 +77,11 @@ create table if not exists public.praises (
   created_at timestamptz not null default now()
 );
 
--- Enforce strictly one active (unconsumed) praise per normal user.
-create unique index if not exists idx_praises_one_active_per_user
-  on public.praises (lower(target_email))
+-- Allow multiple active (unconsumed) praises per user, ordered for delivery:
+-- already-opened first (refresh safety), then oldest-first (FIFO).
+drop index if exists public.idx_praises_one_active_per_user;
+create index if not exists idx_praises_active_queue_per_user
+  on public.praises (lower(target_email), first_opened_at asc nulls last, created_at asc)
   where consumed_at is null;
 
 create index if not exists idx_praises_target_created
@@ -186,15 +188,29 @@ create policy upset_events_admin_update
   with check (public.is_active_admin());
 
 -- praises:
--- Admin has full CRUD. Normal users can only SELECT their own unconsumed praise.
+-- Admin has immutable SELECT + INSERT access (no UPDATE/DELETE once sent).
+-- Normal users can only SELECT their own unconsumed praises.
 -- Normal-user state transitions go through locked-down RPCs below.
 drop policy if exists praises_admin_all on public.praises;
-create policy praises_admin_all
+drop policy if exists praises_admin_select on public.praises;
+drop policy if exists praises_admin_insert on public.praises;
+
+create policy praises_admin_select
   on public.praises
-  for all
+  for select
   to authenticated
-  using (public.is_active_admin())
-  with check (public.is_active_admin());
+  using (public.is_active_admin());
+
+create policy praises_admin_insert
+  on public.praises
+  for insert
+  to authenticated
+  with check (
+    public.is_active_admin()
+    and lower(created_by_email) = public.current_user_email()
+    and first_opened_at is null
+    and consumed_at is null
+  );
 
 drop policy if exists praises_user_select_active on public.praises;
 create policy praises_user_select_active

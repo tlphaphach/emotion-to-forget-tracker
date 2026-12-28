@@ -25,13 +25,14 @@ vi.mock("@/lib/data/factory", () => ({
 
 import {
   addAllowedUserAction,
-  sendOrReplacePraiseAction,
+  sendPraiseAction,
   toggleAllowedUserAction,
   updateAllowedUserNameAction,
   updateEventReviewAction,
 } from "@/app/actions/admin-actions";
 import {
   consumePraiseAction,
+  openPraiseAction,
   submitUpsetEventAction,
 } from "@/app/actions/user-actions";
 
@@ -132,7 +133,7 @@ describe("security & privacy invariants", () => {
     ).toEqual({ ok: false, error: "forbidden" });
 
     expect(
-      await sendOrReplacePraiseAction({
+      await sendPraiseAction({
         targetEmail: "wife@example.com",
         message: "hi",
         badgeStyle: "hearts",
@@ -154,33 +155,67 @@ describe("security & privacy invariants", () => {
     ).toEqual({ ok: false, error: "forbidden" });
   });
 
-  it("enforces single-active praise replacement, reload safety, and permanent burn-on-close", async () => {
+  it("queues multiple immutable praises per user with opened-first then FIFO delivery and permanent burn-on-close", async () => {
     const repo = createTempRepo();
     mockGetRepository.mockReturnValue(repo);
 
-    // Replace active praise as admin
-    const replaced = await repo.sendOrReplacePraise({
+    // Admin sends a new praise — must NOT overwrite the 2 seeded waiting praises.
+    mockGetAppSession.mockResolvedValue({
+      status: "allowed",
+      userId: "dev-admin-id",
+      email: "husband@example.com",
+      role: "admin",
+      displayName: "Chồng Yêu",
+      isDevPreview: true,
+    });
+
+    const sentThird = await sendPraiseAction({
       targetEmail: "wife@example.com",
-      createdByEmail: "husband@example.com",
-      message: "Updated praise!",
+      message: "Third praise in queue!",
       badgeStyle: "crown",
     });
-    expect(replaced.badgeStyle).toBe("crown");
+    expect(sentThird.ok).toBe(true);
+    if (!sentThird.ok) return;
 
-    const allBefore = await repo.listPraises();
-    expect(
-      allBefore.filter(
-        (p) => p.targetEmail === "wife@example.com" && p.consumedAt === null
-      )
-    ).toHaveLength(1);
+    const sentFourth = await sendPraiseAction({
+      targetEmail: "wife@example.com",
+      message: "Fourth praise in queue!",
+      badgeStyle: "superstar",
+    });
+    expect(sentFourth.ok).toBe(true);
+    if (!sentFourth.ok) return;
 
-    // Opening records first_opened_at without consuming (survives refresh!)
-    await repo.markPraiseOpened("wife@example.com", replaced.id);
-    const stillActive = await repo.getActivePraiseForUser("wife@example.com");
-    expect(stillActive?.id).toBe(replaced.id);
-    expect(stillActive?.firstOpenedAt).not.toBeNull();
+    const allPraises = await repo.listPraises();
+    const wifeActive = allPraises.filter(
+      (p) => p.targetEmail === "wife@example.com" && p.consumedAt === null
+    );
+    expect(wifeActive).toHaveLength(4);
+    expect(wifeActive.map((p) => p.id)).toContain("pr-active-01");
+    expect(wifeActive.map((p) => p.id)).toContain("pr-active-02");
+    expect(wifeActive.map((p) => p.id)).toContain(sentThird.data.id);
+    expect(wifeActive.map((p) => p.id)).toContain(sentFourth.data.id);
 
-    // Closing consumes permanently
+    // Queue head is oldest unopened (FIFO): pr-active-01.
+    const initialQueue = await repo.getActivePraiseQueueForUser("wife@example.com");
+    expect(initialQueue.waitingCount).toBe(4);
+    expect(initialQueue.nextPraise?.id).toBe("pr-active-01");
+
+    // Cross-user isolation: another user cannot open or consume wife's praise.
+    mockGetAppSession.mockResolvedValue({
+      status: "allowed",
+      userId: "other-user-id",
+      email: "other@example.com",
+      role: "user",
+      displayName: "Other",
+      isDevPreview: true,
+    });
+    expect(await repo.markPraiseOpened("other@example.com", sentThird.data.id)).toBe(false);
+    expect(await consumePraiseAction(sentThird.data.id)).toEqual({
+      ok: false,
+      error: "already_closed",
+    });
+
+    // Opening a newer praise gives it already-opened priority over older unopened praises (refresh safety).
     mockGetAppSession.mockResolvedValue({
       status: "allowed",
       userId: "dev-user-id",
@@ -189,14 +224,63 @@ describe("security & privacy invariants", () => {
       displayName: "Vợ Yêu",
       isDevPreview: true,
     });
-    expect(await consumePraiseAction(replaced.id)).toEqual({ ok: true });
-    expect(await repo.getActivePraiseForUser("wife@example.com")).toBeNull();
+    expect(await openPraiseAction(sentThird.data.id)).toEqual({ ok: true });
 
-    // Second consume attempt fails cleanly
-    expect(await consumePraiseAction(replaced.id)).toEqual({
+    const queueAfterOpen = await repo.getActivePraiseQueueForUser("wife@example.com");
+    expect(queueAfterOpen.waitingCount).toBe(4);
+    expect(queueAfterOpen.nextPraise?.id).toBe(sentThird.data.id);
+    expect(queueAfterOpen.nextPraise?.firstOpenedAt).not.toBeNull();
+
+    // Closing consumes permanently and returns the updated queue (back to FIFO head: pr-active-01).
+    const closeThird = await consumePraiseAction(sentThird.data.id);
+    expect(closeThird.ok).toBe(true);
+    if (!closeThird.ok) return;
+    expect(closeThird.data.waitingCount).toBe(3);
+    expect(closeThird.data.nextPraise?.id).toBe("pr-active-01");
+
+    // Second consume attempt on the same praise fails cleanly.
+    expect(await consumePraiseAction(sentThird.data.id)).toEqual({
       ok: false,
       error: "already_closed",
     });
+
+    // Drain remaining praises in FIFO order until queue is empty.
+    const closeFirst = await consumePraiseAction("pr-active-01");
+    expect(closeFirst.ok).toBe(true);
+    if (closeFirst.ok) {
+      expect(closeFirst.data.waitingCount).toBe(2);
+      expect(closeFirst.data.nextPraise?.id).toBe("pr-active-02");
+    }
+
+    const closeSecond = await consumePraiseAction("pr-active-02");
+    expect(closeSecond.ok).toBe(true);
+    if (closeSecond.ok) {
+      expect(closeSecond.data.waitingCount).toBe(1);
+      expect(closeSecond.data.nextPraise?.id).toBe(sentFourth.data.id);
+    }
+
+    const closeFourth = await consumePraiseAction(sentFourth.data.id);
+    expect(closeFourth).toEqual({
+      ok: true,
+      data: { nextPraise: null, waitingCount: 0 },
+    });
+  });
+
+  it("enforces multi-praise queue and immutable admin RLS in 0002 SQL migration", () => {
+    const sqlPath = path.join(
+      process.cwd(),
+      "supabase/migrations/0002_multiple_active_praises.sql"
+    );
+    const sql = fs.readFileSync(sqlPath, "utf8").toLowerCase();
+
+    expect(sql).toContain("drop index if exists public.idx_praises_one_active_per_user;");
+    expect(sql).toContain("create index if not exists idx_praises_active_queue_per_user");
+    expect(sql).toContain("drop policy if exists praises_admin_all on public.praises;");
+    expect(sql).toContain("create policy praises_admin_select");
+    expect(sql).toContain("create policy praises_admin_insert");
+    expect(sql).not.toContain("for update");
+    expect(sql).not.toContain("for delete");
+    expect(sql).not.toContain("for all");
   });
 
   it("prevents admin from disabling their own account", async () => {

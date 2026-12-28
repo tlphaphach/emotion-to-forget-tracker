@@ -20,8 +20,9 @@ description: Supabase Auth, Postgres Row-Level Security (RLS), blind-drop privac
 
 ## One-Time Praise Security
 
-- Enforce at most one active praise per normal user with a partial unique index on `(lower(target_email)) WHERE consumed_at IS NULL`.
-- Normal users may `SELECT` only their own row where `consumed_at IS NULL`.
+- Multiple unconsumed praises may be queued per recipient, indexed by `(lower(target_email), first_opened_at asc nulls last, created_at asc) WHERE consumed_at IS NULL`.
+- Admin praises are immutable once sent: `praises` RLS grants admins `SELECT` + `INSERT` only (enforcing `lower(created_by_email) = public.current_user_email()`, `first_opened_at IS NULL`, `consumed_at IS NULL`), with zero `UPDATE` or `DELETE` policies.
+- Normal users may `SELECT` only their own rows where `consumed_at IS NULL`. Server queries fetch only the queue head (`.limit(1)`, already-opened first then FIFO) plus exact waiting count so unopened queued messages never leak early.
 - Normal-user mutations run solely through locked-down `SECURITY DEFINER` RPCs (`mark_praise_opened`, `consume_praise`) pinned with `SET search_path = ''` and scoped to `public.current_user_email()`.
 
 ## SQL, Secrets, Headers & Preview Guard

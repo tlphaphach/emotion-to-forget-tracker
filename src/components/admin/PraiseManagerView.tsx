@@ -1,12 +1,14 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
-import { sendOrReplacePraiseAction } from "@/app/actions/admin-actions";
+import { sendPraiseAction } from "@/app/actions/admin-actions";
 import styles from "@/components/admin/AdminDashboard.module.css";
 import { PraisePostcardArt } from "@/components/stickers/PraisePostcardArt";
 import { PRAISE_BADGE_STYLES } from "@/lib/emotions";
 import { useLocale } from "@/lib/i18n/context";
+import { formatTemplate } from "@/lib/i18n/dictionaries";
 import {
+  compareActivePraiseDeliveryOrder,
   getPraiseLifecycleStatus,
   type AllowedUser,
   type Praise,
@@ -45,15 +47,23 @@ export function PraiseManagerView({
     ? targetEmail
     : normalUsers[0]?.email ?? "";
 
-  const activePraiseForTarget = useMemo(
+  const waitingPraisesForTarget = useMemo(
     () =>
-      praises.find(
-        (p) =>
-          p.targetEmail.toLowerCase() === effectiveTarget.toLowerCase() &&
-          p.consumedAt === null
-      ) ?? null,
+      praises
+        .filter(
+          (p) =>
+            p.targetEmail.toLowerCase() === effectiveTarget.toLowerCase() &&
+            p.consumedAt === null
+        )
+        .sort(compareActivePraiseDeliveryOrder),
     [praises, effectiveTarget]
   );
+
+  const openedCount = useMemo(
+    () => waitingPraisesForTarget.filter((p) => p.firstOpenedAt !== null).length,
+    [waitingPraisesForTarget]
+  );
+  const unopenedCount = waitingPraisesForTarget.length - openedCount;
 
   function getBadgeLabel(style: PraiseBadgeStyle) {
     if (style === "hearts") return dict.praise.styleHearts;
@@ -62,33 +72,31 @@ export function PraiseManagerView({
     return dict.praise.styleCrown;
   }
 
-  function loadActiveIntoComposer() {
-    if (!activePraiseForTarget) return;
-    setBadgeStyle(activePraiseForTarget.badgeStyle);
-    setMessage(activePraiseForTarget.message);
-    setFeedback(null);
-  }
-
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!effectiveTarget || !message.trim() || sending) return;
     setSending(true);
     setFeedback(null);
 
-    const result = await sendOrReplacePraiseAction({
-      targetEmail: effectiveTarget,
-      message: message.trim(),
-      badgeStyle,
-    });
-    setSending(false);
+    try {
+      const result = await sendPraiseAction({
+        targetEmail: effectiveTarget,
+        message: message.trim(),
+        badgeStyle,
+      });
 
-    if (result.ok) {
-      onPraiseSaved(result.data);
-      setMessage("");
-      setFeedback({ type: "ok", text: dict.admin.praises.sentToast });
-      return;
+      if (result.ok) {
+        onPraiseSaved(result.data);
+        setMessage("");
+        setFeedback({ type: "ok", text: dict.admin.praises.sentToast });
+        return;
+      }
+      setFeedback({ type: "err", text: dict.common.unknownError });
+    } catch {
+      setFeedback({ type: "err", text: dict.common.unknownError });
+    } finally {
+      setSending(false);
     }
-    setFeedback({ type: "err", text: dict.common.unknownError });
   }
 
   const fmtTime = (iso: string | null) => {
@@ -108,7 +116,7 @@ export function PraiseManagerView({
         <div className={styles.emptyState}>{dict.admin.praises.noUsers}</div>
       ) : (
         <div className={styles.praiseGrid}>
-          {/* Left: Composer & Active Praise */}
+          {/* Left: Recipient, Waiting Queue Summary & Composer */}
           <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
             <div>
               <label
@@ -135,50 +143,88 @@ export function PraiseManagerView({
               </select>
             </div>
 
-            <div className={styles.dayPanel}>
-              <p className={styles.metaLbl} style={{ marginBottom: "0.4rem" }}>
-                {dict.admin.praises.activeCardTitle}
-              </p>
-              {activePraiseForTarget ? (
-                <div>
-                  <div
-                    style={{
-                      display: "flex",
-                      flexWrap: "wrap",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      gap: "0.5rem",
-                      marginBottom: "0.5rem",
-                    }}
-                  >
-                    <span
-                      className={`${styles.statusPill} ${
-                        activePraiseForTarget.firstOpenedAt
-                          ? styles.status_opened
-                          : styles.status_waiting
-                      }`}
-                    >
-                      {activePraiseForTarget.firstOpenedAt
-                        ? dict.admin.praises.statusOpened
-                        : dict.admin.praises.statusWaiting}
-                    </span>
-                    <button
-                      type="button"
-                      id="btn-load-active-praise"
-                      onClick={loadActiveIntoComposer}
-                      className="comic-btn comic-btn-sm"
-                    >
-                      {dict.admin.praises.editExisting}
-                    </button>
-                  </div>
-                  <p className="comic-font-speech" style={{ fontSize: "1.08rem" }}>
-                    “{activePraiseForTarget.message}”
-                  </p>
+            <div id="admin-praise-queue" className={styles.dayPanel}>
+              <div className={styles.queueHeaderRow}>
+                <p className={styles.metaLbl}>
+                  {dict.admin.praises.queueCardTitle}
+                </p>
+                <div className={styles.queueSummaryPills}>
+                  <span className={`${styles.statusPill} ${styles.status_waiting}`}>
+                    {formatTemplate(dict.admin.praises.queueCount, {
+                      count: waitingPraisesForTarget.length,
+                    })}
+                  </span>
+                  {waitingPraisesForTarget.length > 0 ? (
+                    <>
+                      <span
+                        className={`${styles.statusPill} ${styles.status_opened}`}
+                      >
+                        {formatTemplate(dict.admin.praises.queueOpenedCount, {
+                          count: openedCount,
+                        })}
+                      </span>
+                      <span
+                        className={`${styles.statusPill} ${styles.status_unreviewed}`}
+                      >
+                        {formatTemplate(dict.admin.praises.queueUnopenedCount, {
+                          count: unopenedCount,
+                        })}
+                      </span>
+                    </>
+                  ) : null}
                 </div>
-              ) : (
-                <p style={{ fontSize: "0.88rem", fontWeight: 600, color: "var(--pop-muted)" }}>
+              </div>
+
+              {waitingPraisesForTarget.length === 0 ? (
+                <p
+                  style={{
+                    fontSize: "0.88rem",
+                    fontWeight: 600,
+                    color: "var(--pop-muted)",
+                  }}
+                >
                   {dict.admin.praises.noActivePraise}
                 </p>
+              ) : (
+                <>
+                  <p className={styles.queueOrderHint}>
+                    {dict.admin.praises.queueOrderHint}
+                  </p>
+                  <ol className={styles.queueList}>
+                    {waitingPraisesForTarget.map((p, index) => {
+                      const isOpened = p.firstOpenedAt !== null;
+                      return (
+                        <li key={p.id} className={styles.queueItem}>
+                          <span className={styles.queueIndex}>#{index + 1}</span>
+                          <div style={{ flexShrink: 0 }}>
+                            <PraisePostcardArt style={p.badgeStyle} size={36} />
+                          </div>
+                          <div className={styles.queueItemBody}>
+                            <div className={styles.queueItemTop}>
+                              <span
+                                className={`${styles.statusPill} ${
+                                  isOpened
+                                    ? styles.status_opened
+                                    : styles.status_waiting
+                                }`}
+                              >
+                                {isOpened
+                                  ? dict.admin.praises.statusOpened
+                                  : dict.admin.praises.statusWaiting}
+                              </span>
+                              <span className={styles.eventMeta}>
+                                {fmtTime(p.createdAt)}
+                              </span>
+                            </div>
+                            <p className={`comic-font-speech ${styles.queueMsg}`}>
+                              “{p.message}”
+                            </p>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </>
               )}
             </div>
 
@@ -188,9 +234,7 @@ export function PraiseManagerView({
               style={{ marginBottom: 0 }}
             >
               <h3 className={styles.cardTitle} style={{ marginBottom: "0.75rem" }}>
-                {activePraiseForTarget
-                  ? dict.admin.praises.composerReplaceTitle
-                  : dict.admin.praises.composerTitle}
+                {dict.admin.praises.composerTitle}
               </h3>
 
               <div style={{ marginBottom: "0.9rem" }}>
@@ -254,9 +298,7 @@ export function PraiseManagerView({
               >
                 {sending
                   ? dict.admin.praises.sending
-                  : activePraiseForTarget
-                    ? dict.admin.praises.replaceButton
-                    : dict.admin.praises.sendButton}
+                  : dict.admin.praises.sendButton}
               </button>
             </form>
           </div>

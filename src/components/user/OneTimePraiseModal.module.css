@@ -38,6 +38,14 @@
   transform: rotate(-8deg);
 }
 
+.giftTagRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.25rem;
+}
+
 .giftTag {
   display: inline-block;
   padding: 0.16rem 0.55rem;
@@ -48,7 +56,19 @@
   font-size: 0.7rem;
   font-weight: 800;
   letter-spacing: 0.06em;
-  margin-bottom: 0.25rem;
+}
+
+.giftCountPill {
+  display: inline-block;
+  padding: 0.16rem 0.55rem;
+  background: var(--pop-yellow);
+  color: var(--pop-ink);
+  border: 2.5px solid var(--pop-ink);
+  border-radius: 999px;
+  box-shadow: 2px 2px 0 var(--pop-ink);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
 }
 
 .giftTitle {

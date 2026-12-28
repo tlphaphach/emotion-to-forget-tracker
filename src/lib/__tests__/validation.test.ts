@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   allowedUserSchema,
+  createPraiseSchema,
   createUpsetEventSchema,
   reviewEventSchema,
   sanitizeRedirectPath,
   updateAllowedUserNameSchema,
-  upsertPraiseSchema,
 } from "@/lib/validation";
 
 describe("validation schemas", () => {
@@ -60,7 +60,7 @@ describe("validation schemas", () => {
   });
 
   it("normalizes emails for praise and allowlist schemas", () => {
-    const praise = upsertPraiseSchema.parse({
+    const praise = createPraiseSchema.parse({
       targetEmail: "  Wife@Example.COM ",
       message: "  You are amazing! ",
       badgeStyle: "crown",

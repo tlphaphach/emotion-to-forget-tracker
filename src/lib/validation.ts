@@ -70,7 +70,7 @@ export const reviewEventSchema = z.object({
     }),
 });
 
-export const upsertPraiseSchema = z.object({
+export const createPraiseSchema = z.object({
   targetEmail: normalizedEmailSchema,
   message: z
     .string()
@@ -115,5 +115,5 @@ export function sanitizeRedirectPath(raw: string | null | undefined): string {
 
 export type CreateUpsetEventInput = z.infer<typeof createUpsetEventSchema>;
 export type ReviewEventInput = z.infer<typeof reviewEventSchema>;
-export type UpsertPraiseInput = z.infer<typeof upsertPraiseSchema>;
+export type CreatePraiseInput = z.infer<typeof createPraiseSchema>;
 export type AllowedUserInput = z.infer<typeof allowedUserSchema>;

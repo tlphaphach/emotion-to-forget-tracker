@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
-  fetchActivePraiseAction,
+  fetchActivePraiseQueueAction,
   submitUpsetEventAction,
 } from "@/app/actions/user-actions";
 import { EmotionSticker } from "@/components/stickers/EmotionSticker";
@@ -10,10 +10,10 @@ import { OneTimePraiseModal } from "@/components/user/OneTimePraiseModal";
 import styles from "@/components/user/UpsetLoggerForm.module.css";
 import { EMOTION_LIST } from "@/lib/emotions";
 import { useLocale } from "@/lib/i18n/context";
-import type { ActivePraise, EmotionType } from "@/lib/types";
+import type { ActivePraiseQueue, EmotionType } from "@/lib/types";
 
 interface UpsetLoggerFormProps {
-  initialPraise: ActivePraise | null;
+  initialPraiseQueue: ActivePraiseQueue;
   sandboxMode?: boolean;
   onExitSandbox?: () => void;
 }
@@ -31,7 +31,7 @@ function getLocalDateParts(date: Date = new Date()) {
 }
 
 export function UpsetLoggerForm({
-  initialPraise,
+  initialPraiseQueue,
   sandboxMode = false,
   onExitSandbox,
 }: UpsetLoggerFormProps) {
@@ -45,31 +45,35 @@ export function UpsetLoggerForm({
   const [poofed, setPoofed] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [activePraise, setActivePraise] = useState<ActivePraise | null>(
-    sandboxMode ? null : initialPraise
+  const [praiseQueue, setPraiseQueue] = useState<ActivePraiseQueue>(
+    sandboxMode ? { nextPraise: null, waitingCount: 0 } : initialPraiseQueue
   );
 
-  // Refresh active one-time praise on focus/visibility and every 30s (normal user only).
-  const refreshPraise = useCallback(async () => {
+  // Refresh active one-time praise queue on focus/visibility and every 30s (normal user only).
+  const refreshPraiseQueue = useCallback(async () => {
     if (sandboxMode) return;
-    const res = await fetchActivePraiseAction();
-    if (res.ok) {
-      setActivePraise(res.data);
+    try {
+      const res = await fetchActivePraiseQueueAction();
+      if (res.ok) {
+        setPraiseQueue(res.data);
+      }
+    } catch {
+      // Ignore transient background refresh failures; next focus/interval re-syncs.
     }
   }, [sandboxMode]);
 
   useEffect(() => {
     if (sandboxMode) return;
     const onFocus = () => {
-      void refreshPraise();
+      void refreshPraiseQueue();
     };
     const onVisibility = () => {
       if (document.visibilityState === "visible") {
-        void refreshPraise();
+        void refreshPraiseQueue();
       }
     };
     const interval = window.setInterval(() => {
-      void refreshPraise();
+      void refreshPraiseQueue();
     }, 30000);
     window.addEventListener("focus", onFocus);
     document.addEventListener("visibilitychange", onVisibility);
@@ -78,7 +82,7 @@ export function UpsetLoggerForm({
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [refreshPraise, sandboxMode]);
+  }, [refreshPraiseQueue, sandboxMode]);
 
   function resetToNow() {
     const now = getLocalDateParts();
@@ -189,10 +193,12 @@ export function UpsetLoggerForm({
         </div>
       ) : null}
 
-      {!sandboxMode && activePraise ? (
+      {!sandboxMode && praiseQueue.nextPraise ? (
         <OneTimePraiseModal
-          praise={activePraise}
-          onConsumed={() => setActivePraise(null)}
+          praise={praiseQueue.nextPraise}
+          waitingCount={praiseQueue.waitingCount}
+          onQueueUpdated={setPraiseQueue}
+          onRefreshQueue={refreshPraiseQueue}
         />
       ) : null}
 

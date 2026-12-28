@@ -98,7 +98,7 @@ export function AdminDashboardShell({
       {previewUserForm ? (
         <div className="page-shell-narrow" style={{ margin: "0 auto" }}>
           <UpsetLoggerForm
-            initialPraise={null}
+            initialPraiseQueue={{ nextPraise: null, waitingCount: 0 }}
             sandboxMode
             onExitSandbox={() => setPreviewUserForm(false)}
           />

@@ -11,10 +11,10 @@ import type {
 } from "@/lib/types";
 import {
   allowedUserSchema,
+  createPraiseSchema,
   reviewEventSchema,
   toggleAllowedUserSchema,
   updateAllowedUserNameSchema,
-  upsertPraiseSchema,
 } from "@/lib/validation";
 
 async function requireAdminSession() {
@@ -51,7 +51,7 @@ export async function updateEventReviewAction(
   }
 }
 
-export async function sendOrReplacePraiseAction(
+export async function sendPraiseAction(
   rawInput: unknown
 ): Promise<ActionResult<Praise>> {
   const session = await requireAdminSession();
@@ -59,14 +59,14 @@ export async function sendOrReplacePraiseAction(
     return { ok: false, error: "forbidden" };
   }
 
-  const parsed = upsertPraiseSchema.safeParse(rawInput);
+  const parsed = createPraiseSchema.safeParse(rawInput);
   if (!parsed.success) {
     return { ok: false, error: "validation_error" };
   }
 
   try {
     const repo = getRepository();
-    const praise = await repo.sendOrReplacePraise({
+    const praise = await repo.createPraise({
       targetEmail: parsed.data.targetEmail,
       createdByEmail: session.email,
       message: parsed.data.message,

@@ -1,14 +1,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
   AddAllowedUserRecord,
+  CreatePraiseRecord,
   CreateUpsetEventRecord,
   DataRepository,
-  SendOrReplacePraiseRecord,
   UpdateEventReviewRecord,
 } from "@/lib/data/repository";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type {
-  ActivePraise,
+  ActivePraiseQueue,
   AllowedUser,
   EmotionType,
   Praise,
@@ -119,25 +119,38 @@ export class SupabaseRepository implements DataRepository {
     }
   }
 
-  async getActivePraiseForUser(userEmail: string): Promise<ActivePraise | null> {
+  async getActivePraiseQueueForUser(
+    userEmail: string
+  ): Promise<ActivePraiseQueue> {
     const supabase = await this.client();
-    const { data, error } = await supabase
+    const { data, count, error } = await supabase
       .from("praises")
-      .select("id, message, badge_style, first_opened_at, created_at")
+      .select("id, message, badge_style, first_opened_at, created_at", {
+        count: "exact",
+      })
       .ilike("target_email", userEmail.trim().toLowerCase())
       .is("consumed_at", null)
-      .maybeSingle();
+      .order("first_opened_at", { ascending: true, nullsFirst: false })
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .limit(1);
 
     if (error) {
       throw new Error(error.message);
     }
-    if (!data) return null;
+    if (!data || data.length === 0) {
+      return { nextPraise: null, waitingCount: 0 };
+    }
+    const row = data[0];
     return {
-      id: data.id,
-      message: data.message,
-      badgeStyle: data.badge_style as PraiseBadgeStyle,
-      firstOpenedAt: data.first_opened_at,
-      createdAt: data.created_at,
+      nextPraise: {
+        id: row.id,
+        message: row.message,
+        badgeStyle: row.badge_style as PraiseBadgeStyle,
+        firstOpenedAt: row.first_opened_at,
+        createdAt: row.created_at,
+      },
+      waitingCount: count ?? data.length,
     };
   }
 
@@ -217,42 +230,9 @@ export class SupabaseRepository implements DataRepository {
     return (data as DbPraiseRow[]).map(mapPraise);
   }
 
-  async sendOrReplacePraise(record: SendOrReplacePraiseRecord): Promise<Praise> {
+  async createPraise(record: CreatePraiseRecord): Promise<Praise> {
     const supabase = await this.client();
     const normalizedTarget = record.targetEmail.trim().toLowerCase();
-
-    const { data: existing, error: lookupError } = await supabase
-      .from("praises")
-      .select("id")
-      .ilike("target_email", normalizedTarget)
-      .is("consumed_at", null)
-      .maybeSingle();
-
-    if (lookupError) {
-      throw new Error(lookupError.message);
-    }
-
-    if (existing) {
-      const { data, error } = await supabase
-        .from("praises")
-        .update({
-          message: record.message,
-          badge_style: record.badgeStyle,
-          created_by_email: record.createdByEmail.trim().toLowerCase(),
-          first_opened_at: null,
-          created_at: new Date().toISOString(),
-        })
-        .eq("id", existing.id)
-        .select(
-          "id, target_email, created_by_email, message, badge_style, first_opened_at, consumed_at, created_at"
-        )
-        .single();
-
-      if (error) {
-        throw new Error(error.message);
-      }
-      return mapPraise(data as DbPraiseRow);
-    }
 
     const { data, error } = await supabase
       .from("praises")
@@ -261,6 +241,8 @@ export class SupabaseRepository implements DataRepository {
         created_by_email: record.createdByEmail.trim().toLowerCase(),
         message: record.message,
         badge_style: record.badgeStyle,
+        first_opened_at: null,
+        consumed_at: null,
       })
       .select(
         "id, target_email, created_by_email, message, badge_style, first_opened_at, consumed_at, created_at"

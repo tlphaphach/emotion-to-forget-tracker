@@ -5,22 +5,30 @@ import { consumePraiseAction, openPraiseAction } from "@/app/actions/user-action
 import { PraisePostcardArt } from "@/components/stickers/PraisePostcardArt";
 import styles from "@/components/user/OneTimePraiseModal.module.css";
 import { useLocale } from "@/lib/i18n/context";
-import type { ActivePraise } from "@/lib/types";
+import { formatTemplate } from "@/lib/i18n/dictionaries";
+import type { ActivePraise, ActivePraiseQueue } from "@/lib/types";
 
 interface OneTimePraiseModalProps {
   praise: ActivePraise;
-  onConsumed: () => void;
+  waitingCount: number;
+  onQueueUpdated: (queue: ActivePraiseQueue) => void;
+  onRefreshQueue: () => Promise<void>;
 }
 
 export function OneTimePraiseModal({
   praise,
-  onConsumed,
+  waitingCount,
+  onQueueUpdated,
+  onRefreshQueue,
 }: OneTimePraiseModalProps) {
   const { locale, dict } = useLocale();
-  const [isOpen, setIsOpen] = useState(false);
+  // Snapshot the opened postcard so background queue polling never swaps/closes an open modal.
+  const [openedPraise, setOpenedPraise] = useState<ActivePraise | null>(null);
   const [confirmingClose, setConfirmingClose] = useState(false);
   const [closing, setClosing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const isOpen = openedPraise !== null;
 
   // Prevent accidental Escape key dismissal while reading a one-time praise.
   useEffect(() => {
@@ -38,37 +46,48 @@ export function OneTimePraiseModal({
   async function handleOpen() {
     setError(null);
     setConfirmingClose(false);
-    setIsOpen(true);
+    setOpenedPraise(praise);
     // Mark first_opened_at without consuming so accidental page reload keeps it readable.
-    await openPraiseAction(praise.id);
+    try {
+      await openPraiseAction(praise.id);
+    } catch {
+      // Keep the postcard readable if background tracking fails; close step re-syncs with server.
+    }
   }
 
   async function handleConfirmClose() {
+    if (!openedPraise) return;
     setClosing(true);
     setError(null);
-    const result = await consumePraiseAction(praise.id);
-    if (result.ok) {
-      setIsOpen(false);
-      setConfirmingClose(false);
-      onConsumed();
-      return;
+    try {
+      const result = await consumePraiseAction(openedPraise.id);
+      if (result.ok) {
+        setOpenedPraise(null);
+        setConfirmingClose(false);
+        onQueueUpdated(result.data);
+        return;
+      }
+      if (result.error === "already_closed") {
+        setOpenedPraise(null);
+        setConfirmingClose(false);
+        await onRefreshQueue();
+        return;
+      }
+      setError(dict.common.unknownError);
+    } catch {
+      setError(dict.common.unknownError);
+    } finally {
+      setClosing(false);
     }
-    if (result.error === "already_closed") {
-      setIsOpen(false);
-      onConsumed();
-      return;
-    }
-    setError(dict.common.unknownError);
-    setClosing(false);
   }
 
-  const formattedDate = new Intl.DateTimeFormat(
-    locale === "vi" ? "vi-VN" : "en-US",
-    {
-      dateStyle: "medium",
-      timeStyle: "short",
-    }
-  ).format(new Date(praise.createdAt));
+  const hasMultiple = waitingCount > 1;
+  const formattedDate = openedPraise
+    ? new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-US", {
+        dateStyle: "medium",
+        timeStyle: "short",
+      }).format(new Date(openedPraise.createdAt))
+    : "";
 
   return (
     <>
@@ -78,9 +97,28 @@ export function OneTimePraiseModal({
             <PraisePostcardArt style={praise.badgeStyle} size={62} />
           </div>
           <div>
-            <span className={styles.giftTag}>{dict.praise.bannerTag}</span>
-            <p className={styles.giftTitle}>{dict.praise.bannerTitle}</p>
-            <p className={styles.giftSub}>{dict.praise.bannerSubtitle}</p>
+            <div className={styles.giftTagRow}>
+              <span className={styles.giftTag}>{dict.praise.bannerTag}</span>
+              {hasMultiple ? (
+                <span id="praise-waiting-count" className={styles.giftCountPill}>
+                  {formatTemplate(dict.praise.waitingBadge, {
+                    count: waitingCount,
+                  })}
+                </span>
+              ) : null}
+            </div>
+            <p className={styles.giftTitle}>
+              {hasMultiple
+                ? formatTemplate(dict.praise.bannerTitleMany, {
+                    count: waitingCount,
+                  })
+                : dict.praise.bannerTitle}
+            </p>
+            <p className={styles.giftSub}>
+              {hasMultiple
+                ? dict.praise.bannerSubtitleMany
+                : dict.praise.bannerSubtitle}
+            </p>
           </div>
         </div>
         <button
@@ -89,11 +127,11 @@ export function OneTimePraiseModal({
           onClick={handleOpen}
           className="comic-btn comic-btn-primary"
         >
-          {dict.praise.openButton}
+          {hasMultiple ? dict.praise.openNextButton : dict.praise.openButton}
         </button>
       </div>
 
-      {isOpen ? (
+      {openedPraise ? (
         <div
           className="comic-modal-backdrop"
           role="dialog"
@@ -110,7 +148,7 @@ export function OneTimePraiseModal({
 
             <div className={styles.postcardBody}>
               <div className={styles.artWrap}>
-                <PraisePostcardArt style={praise.badgeStyle} size={116} />
+                <PraisePostcardArt style={openedPraise.badgeStyle} size={116} />
               </div>
 
               <p className={styles.fromLabel}>{dict.praise.fromLabel}</p>
@@ -119,7 +157,7 @@ export function OneTimePraiseModal({
                 id="praise-message-text"
                 className={`comic-font-speech ${styles.messageBubble}`}
               >
-                {praise.message}
+                {openedPraise.message}
               </blockquote>
 
               <p className={styles.sentMeta}>

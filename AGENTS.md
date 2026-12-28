@@ -19,14 +19,15 @@ npm run build      # Production Next.js 16 build
 - `src/components/` — Classic Comic Pop-Art stickers (`stickers/`), shared UI (`shared/`), auth (`auth/`), normal user form & praise modal (`user/`), and admin dashboard tabs (`admin/`).
 - `src/lib/` — Domain types, emotions, Zod validation, `vi`/`en` i18n, Supabase SSR helpers, auth/RBAC DAL, repositories (`supabase-repository.ts` + dev-only `dev-store.ts`), and pure stats/calendar helpers.
 - `src/styles/pop-art.css` — Roy Lichtenstein Pop-Art design tokens and shared primitives.
-- `supabase/migrations/0001_initial.sql` — Idempotent schema, RLS policies, and one-time praise RPCs.
+- `supabase/migrations/0001_initial.sql` — Idempotent base schema, RLS policies, and one-time praise RPCs.
+- `supabase/migrations/0002_multiple_active_praises.sql` — Upgrade migration enabling queued multi-praise delivery and immutable admin praises.
 - `docs/IMPLEMENTATION_PLAN.md` — Approved architecture and feature plan.
 
 ## Non-Negotiable Invariants
 
 1. **Strict Blind-Drop Privacy for Normal Users**: Normal users must NEVER view past events, event counts, IDs, or history. `upset_events` RLS is `INSERT`-only for normal users. Never chain `.select()` on normal-user inserts, and never store event drafts or counts in `localStorage`.
 2. **Three-Layer Auth & RBAC**: `src/proxy.ts` refreshes sessions only; every Server Component, Server Action, and Route Handler MUST verify identity via `supabase.auth.getUser()` (never trust raw `getSession()`) and enforce allowlist role checks before accessing data; Postgres RLS enforces the same rules at the DB layer.
-3. **One-Time Praise Burn-on-Close**: One active unconsumed praise per normal user (`UNIQUE` partial index where `consumed_at IS NULL`). Opening records `first_opened_at` via RPC so page refreshes never lose it; `consumed_at` is set ONLY after explicit confirmation on close.
+3. **One-Time Praise Queue & Burn-on-Close**: Admins may send multiple immutable praises per recipient (`SELECT` + `INSERT` only in RLS — no edit/replace/delete once sent). Normal users receive praises one at a time in delivery order (already-opened first for refresh safety, then oldest-first FIFO), and only the queue head + waiting count leave the server. Opening records `first_opened_at` via RPC so page refreshes never lose it; `consumed_at` is set ONLY after explicit confirmation on close.
 4. **Dev-Preview Kill-Switch**: `isDevPreviewEnabled()` returns `true` ONLY when `NODE_ENV !== 'production' && DEV_PREVIEW_MODE === 'true' && !VERCEL`. `/api/dev-role` returns `404` otherwise.
 5. **Next.js 16 & No Tailwind**: Use `src/proxy.ts` (not `middleware.ts`), `await cookies()`, and Vanilla CSS + CSS Modules (`src/styles/pop-art.css`). Do not install TailwindCSS.
 6. **Bilingual Parity**: Every UI string belongs in both `src/lib/i18n/vi.ts` and `src/lib/i18n/en.ts`, verified by `src/lib/__tests__/i18n.test.ts`.

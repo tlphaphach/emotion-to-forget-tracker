@@ -9,7 +9,7 @@ import {
   isDevPreviewEnabled,
 } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import type { ActionResult, ActivePraise } from "@/lib/types";
+import type { ActionResult, ActivePraiseQueue } from "@/lib/types";
 import { createUpsetEventSchema, praiseIdSchema } from "@/lib/validation";
 
 /**
@@ -52,8 +52,8 @@ export async function submitUpsetEventAction(
   }
 }
 
-export async function fetchActivePraiseAction(): Promise<
-  ActionResult<ActivePraise | null>
+export async function fetchActivePraiseQueueAction(): Promise<
+  ActionResult<ActivePraiseQueue>
 > {
   const session = await getAppSession();
   if (session.status !== "allowed") {
@@ -62,8 +62,8 @@ export async function fetchActivePraiseAction(): Promise<
 
   try {
     const repo = getRepository();
-    const praise = await repo.getActivePraiseForUser(session.email);
-    return { ok: true, data: praise };
+    const queue = await repo.getActivePraiseQueueForUser(session.email);
+    return { ok: true, data: queue };
   } catch {
     return { ok: false, error: "load_failed" };
   }
@@ -91,7 +91,7 @@ export async function openPraiseAction(praiseId: string): Promise<ActionResult> 
 
 export async function consumePraiseAction(
   praiseId: string
-): Promise<ActionResult> {
+): Promise<ActionResult<ActivePraiseQueue>> {
   const session = await getAppSession();
   if (session.status !== "allowed") {
     return { ok: false, error: "forbidden" };
@@ -111,7 +111,8 @@ export async function consumePraiseAction(
     if (!consumed) {
       return { ok: false, error: "already_closed" };
     }
-    return { ok: true };
+    const queue = await repo.getActivePraiseQueueForUser(session.email);
+    return { ok: true, data: queue };
   } catch {
     return { ok: false, error: "close_failed" };
   }
